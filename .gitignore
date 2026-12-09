@@ -32,6 +32,10 @@ yarn-error.log*
 
 # env files (can opt-in for committing if needed)
 .env*
+!.env.example
+
+# configurações locais do Claude Code
+.claude/settings.local.json
 
 # vercel
 .vercel

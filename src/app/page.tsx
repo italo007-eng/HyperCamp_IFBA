@@ -1,69 +1,158 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { Bell, CalendarDays, ChevronRight, ExternalLink, Gamepad2, GraduationCap, MessagesSquare, Newspaper, ShoppingBag, Sparkles, Star, Swords } from "lucide-react";
+import { AvatarPixel } from "@/components/avatar-pixel";
+import { Protegido, tempoRelativo, useOnline } from "@/components/shell";
+import { AVISOS, LINKS } from "@/lib/demo-data";
+import { useHyper } from "@/lib/store";
+
+export default function Inicio() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <Protegido>
+      <Home />
+    </Protegido>
+  );
+}
+
+function Home() {
+  const { perfil, avisosLidos, categoriasSilenciadas, mensagens, checkin } = useHyper();
+  const online = useOnline();
+  const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    const r = checkin();
+    if (r?.ok && r.mensagem) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setToast(r.mensagem);
+      const t = setTimeout(() => setToast(null), 3200);
+      return () => clearTimeout(t);
+    }
+    // só na abertura da tela
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  if (!perfil?.avatar) return null;
+  const naoLidos = AVISOS.filter((a) => !avisosLidos.includes(a.id) && !categoriasSilenciadas.includes(a.categoria)).length;
+  const ultimas = mensagens.filter((m) => m.salaId === "campus").slice(-4);
+  const primeiroNome = perfil.nome.split(" ")[0];
+
+  return (
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))]">
+      {/* Linha 1: SUAP, Notícias, Perfil */}
+      <div className="flex items-start gap-2.5">
+        <a href={LINKS.suap} target="_blank" rel="noopener noreferrer" className="btn-pixel flex h-12 flex-1 items-center justify-center gap-2 rounded-xl font-semibold">
+          <GraduationCap className="size-[18px] text-accent" /> SUAP
+          <ExternalLink className="size-3 text-faint" />
+        </a>
+        <Link href="/noticias" className="btn-pixel flex h-12 flex-1 items-center justify-center gap-2 rounded-xl font-semibold">
+          <Newspaper className="size-[18px] text-info" /> Notícias
+        </Link>
+        <Link href="/perfil" aria-label="Perfil e configurações" className="btn-pixel grid size-[60px] shrink-0 place-items-center overflow-hidden rounded-xl">
+          <AvatarPixel avatar={perfil.avatar} tamanho={44} recorte="rosto" />
+        </Link>
+      </div>
+
+      {/* Linha 2: Class, Jogos.Esi, Pontos */}
+      <div className="mt-2.5 flex items-center gap-2.5">
+        <a href={LINKS.classroom} target="_blank" rel="noopener noreferrer" className="btn-pixel flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold">
+          <Sparkles className="size-4 text-gold" /> Class
+        </a>
+        <Link href="/jogos-esi" className="btn-pixel flex h-11 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold">
+          <Swords className="size-4 text-danger" /> Jogos.Esi
+        </Link>
+        <Link href="/pontos" aria-label={`${perfil.pontos} pontos`} className="btn-pixel flex h-11 w-[60px] shrink-0 items-center justify-center gap-1 rounded-full border-gold/60 bg-gold-soft font-pixel text-base font-bold text-gold">
+          <Star className="size-3.5 fill-current" />
+          {perfil.pontos}
+        </Link>
+      </div>
+
+      <div className="mt-4 grid flex-1 grid-cols-[1fr_auto] gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
+          {/* Avisos */}
+          <Link href="/avisos" className="btn-pixel group flex items-center gap-3 rounded-xl px-3.5 py-3">
+            <span className="relative grid size-9 place-items-center rounded-lg bg-surface-3">
+              <Bell className="size-[18px]" />
+              {naoLidos > 0 && <span className="absolute -right-1 -top-1 size-3 rounded-full border-2 border-surface-2 bg-danger" />}
+            </span>
+            <span className="flex-1">
+              <span className="block text-sm font-semibold">Avisos</span>
+              <span className="block text-xs text-muted">{naoLidos > 0 ? `${naoLidos} novos do e-mail institucional` : "Tudo lido"}</span>
+            </span>
+            <ChevronRight className="size-4 text-faint transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          {/* Chat */}
+          <Link href="/chat" className="btn-pixel group flex flex-1 flex-col rounded-xl px-3.5 py-3">
+            <span className="flex items-center gap-2">
+              <MessagesSquare className="size-4 text-accent" />
+              <span className="flex-1 text-sm font-semibold">Chat do campus</span>
+              <ChevronRight className="size-4 text-faint transition-transform group-hover:translate-x-0.5" />
+            </span>
+            <span className="mt-3 flex flex-1 flex-col justify-end gap-2.5">
+              {ultimas.map((m) => (
+                <span key={m.id} className="block text-[13px] leading-snug">
+                  <span className="flex items-baseline justify-between gap-2">
+                    <span className="font-semibold text-text">{m.autorNome}</span>
+                    <span className="text-[11px] text-faint">{tempoRelativo(m.em)}</span>
+                  </span>
+                  <span className="line-clamp-2 block text-muted">{m.conteudo}</span>
+                </span>
+              ))}
+            </span>
+            <span className="mt-3 block rounded-lg border-2 border-dashed border-line px-3 py-2 text-xs text-faint">Escreva no chat do campus…</span>
+          </Link>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Trilho lateral com losangos: Jogos.Alu, Agenda, Loja */}
+        <nav className="flex flex-col items-center gap-5 rounded-2xl border-2 border-line bg-surface px-2.5 py-4" aria-label="Atalhos">
+          <Losango href="/jogos-alu" rotulo="Jogos.Alu" cor="text-info"><Gamepad2 className="size-5" /></Losango>
+          <Losango href="/agenda" rotulo="Agenda" cor="text-accent"><CalendarDays className="size-5" /></Losango>
+          <Losango href="/loja" rotulo="Loja" cor="text-gold"><ShoppingBag className="size-5" /></Losango>
+        </nav>
+      </div>
+
+      {/* Palco do avatar */}
+      <section className="relative mt-4 flex flex-col items-center pb-[max(1.25rem,env(safe-area-inset-bottom))]">
+        <div className="absolute right-0 top-6 flex items-center gap-1.5 rounded-full border-2 border-line bg-surface px-2.5 py-1 text-xs font-medium">
+          <span className="size-2 rounded-full bg-accent anima-pulso" aria-hidden />
+          <span className="tabular-nums">{online}</span> online
         </div>
-      </main>
-    </div>
+        <Link href="/avatar" aria-label="Editar avatar" className="relative anima-respirar focus-ring rounded-xl">
+          <AvatarPixel avatar={perfil.avatar} tamanho={112} titulo={`Avatar de ${primeiroNome}`} />
+        </Link>
+        <Plataforma />
+        <p className="mt-2 font-pixel text-lg font-bold">{perfil.nome}</p>
+        <p className="text-xs text-muted">{perfil.curso} · {perfil.semestre}º semestre</p>
+      </section>
+
+      {toast && (
+        <div role="status" className="fixed inset-x-0 top-4 z-50 mx-auto w-fit rounded-full border-2 border-gold/60 bg-gold-soft px-4 py-2 text-sm font-semibold text-gold anima-entrar">
+          {toast}
+        </div>
+      )}
+    </main>
+  );
+}
+
+function Losango({ href, rotulo, cor, children }: { href: string; rotulo: string; cor: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="group flex flex-col items-center gap-2 focus-ring rounded-lg">
+      <span className={`diamante btn-pixel grid place-items-center ${cor} group-hover:border-current`}>
+        <span>{children}</span>
+      </span>
+      <span className="text-[11px] font-semibold">{rotulo}</span>
+    </Link>
+  );
+}
+
+function Plataforma() {
+  return (
+    <svg viewBox="0 0 40 6" width="220" height="33" shapeRendering="crispEdges" aria-hidden className="-mt-1">
+      <rect x="6" y="0" width="28" height="2" fill="var(--accent)" />
+      <rect x="4" y="2" width="32" height="2" fill="var(--accent-soft)" />
+      <rect x="2" y="4" width="36" height="2" fill="var(--surface-3)" />
+    </svg>
   );
 }

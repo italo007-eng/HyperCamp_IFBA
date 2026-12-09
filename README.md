@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# HyperCamp · IFBA Campus Irecê
 
-## Getting Started
+App mobile (PWA) dos estudantes do Campus Irecê: acesso ao SUAP e ao Classroom, notícias do campus,
+desafios das matérias (Jogos.Esi), jogos feitos por alunos (Jogos.Alu), avisos, chat, agenda, loja de pontos
+e um avatar 2D em pixel art personalizável.
 
-First, run the development server:
+Projeto da disciplina de Programação Web.
+
+## Tecnologias
+
+- **Next.js 16** (App Router) + **React 19** + **TypeScript**
+- **Tailwind CSS 4**
+- **Supabase**: login com Google, banco PostgreSQL com RLS, Realtime para chat e "online"
+- **Vercel** para hospedagem
+- PWA: instalável no celular pelo navegador ("Adicionar à tela inicial")
+
+## Rodar localmente
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Abra http://localhost:3000. Sem configurar o Supabase, o app roda em **modo demonstração**:
+o login aceita qualquer e-mail `@ifba.edu.br` e os dados ficam salvos só no navegador.
+No modo demonstração a conta entra como admin, para mostrar também o painel de administração.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Telas
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Rota | O que faz |
+| --- | --- |
+| `/login` | Login com e-mail institucional (`@ifba.edu.br`) |
+| `/avatar` | Criador de avatar (pele, cabelo, rosto, roupa, acessórios, fundo) |
+| `/` | Início: SUAP, Notícias, Perfil, Class, Jogos.Esi, pontos, Avisos, Chat, Jogos.Alu, Agenda, Loja, avatar e alunos online |
+| `/noticias` | Notícias publicadas pelos admins, com links do site e Instagram |
+| `/jogos-esi` | Desafios de múltipla escolha por matéria |
+| `/avisos` | Avisos do e-mail institucional, com filtro por categoria |
+| `/chat` | Chat do campus, salas por semestre e grupos privados |
+| `/jogos-alu` | Jogos dos alunos com link do GitHub e feedback |
+| `/agenda` | Calendário com eventos do campus e anotações pessoais |
+| `/loja` | Troca de pontos por acessórios, fundos e temas |
+| `/pontos` | Saldo, como ganhar e histórico |
+| `/perfil` | Dados, tema e sair |
+| `/admin` | Publicar notícias, criar desafios e aprovar jogos |
 
-## Learn More
+## Segurança
 
-To learn more about Next.js, take a look at the following resources:
+- Login só com contas `@ifba.edu.br`: verificado no Google (`hd`), na rota `/auth/callback` e num gatilho do banco.
+- **RLS em todas as tabelas** (`supabase/schema.sql`): cada aluno só lê e altera o que é dele.
+- Pontos, compras, respostas de desafios e feedbacks são processados **no servidor** (funções `security definer`).
+  O aluno não consegue dar pontos a si mesmo pelo navegador.
+- O gabarito dos desafios fica numa tabela que o aluno não consegue ler.
+- O avatar só aceita itens que a pessoa comprou (validado no banco).
+- Limites de tamanho em todos os textos e anti-spam no chat (10 mensagens/minuto).
+- Links externos validados (`https://`; repositórios só de `github.com`).
+- Cabeçalhos HTTP de segurança (CSP, HSTS, X-Frame-Options etc.) em `next.config.ts`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Configurar o Supabase
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. Crie um projeto em https://supabase.com.
+2. No **SQL Editor**, rode todo o arquivo `supabase/schema.sql`.
+3. Em **Authentication > Providers > Google**, ative o Google com o Client ID e Secret criados no
+   Google Cloud Console (tipo "Aplicativo da Web"). Redirecionamento autorizado:
+   `https://SEU-PROJETO.supabase.co/auth/v1/callback`.
+4. Em **Authentication > URL Configuration**, coloque a URL do site (ex.: `https://hypercamp.vercel.app`)
+   e adicione `http://localhost:3000/**` nas Redirect URLs.
+5. Copie `.env.example` para `.env.local` e preencha a URL e a chave `anon`.
+6. Depois de entrar uma vez, torne sua conta admin no SQL Editor:
+   `update perfis set papel = 'admin' where email = 'seu.email@ifba.edu.br';`
 
-## Deploy on Vercel
+## Publicar na Vercel
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Importe o repositório do GitHub em https://vercel.com/new.
+2. Em **Environment Variables**, adicione `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+3. Deploy. Depois, coloque a URL da Vercel no Supabase (passo 4 acima).

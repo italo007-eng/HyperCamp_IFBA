@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AvatarPixel } from "@/components/avatar-pixel";
-import { AVATAR_PADRAO, CORES_CABELO, CORES_ROUPA, PELES } from "@/lib/avatar";
+import { AVATAR_PADRAO, CORES_CABELO, CORES_CALCA, CORES_ROUPA, PELES } from "@/lib/avatar";
 import { useHyper, emailInstitucionalValido } from "@/lib/store";
 import { criarClienteNavegador, supabaseConfigurado } from "@/lib/supabase/client";
 
@@ -13,9 +13,9 @@ const ERROS: Record<string, string> = {
 };
 
 const DESFILE = [
-  { ...AVATAR_PADRAO },
-  { ...AVATAR_PADRAO, cabelo: "black", pele: PELES[4], corCabelo: CORES_CABELO[0], corRoupa: CORES_ROUPA[3], olhos: "feliz" },
-  { ...AVATAR_PADRAO, cabelo: "longo", pele: PELES[0], corCabelo: CORES_CABELO[4], corRoupa: CORES_ROUPA[4], roupa: "moletom" },
+  { ...AVATAR_PADRAO, cabelo: "franja", pele: PELES[1], corCabelo: CORES_CABELO[2], roupa: "jaqueta", corRoupa: CORES_ROUPA[11], corOlhos: "#3fa66a", cabeca: "fone", corAcessorio: "#2a7f84" },
+  { ...AVATAR_PADRAO, cabelo: "black", pele: PELES[5], corCabelo: CORES_CABELO[0], roupa: "moletom", corRoupa: CORES_ROUPA[1], olhos: "feliz", costas: "mochila", mao: "livro", corAcessorio: "#d64545" },
+  { ...AVATAR_PADRAO, cabelo: "longo", pele: PELES[0], corCabelo: CORES_CABELO[6], corRoupa: CORES_ROUPA[13], roupa: "puffer", calca: "saia", corCalca: CORES_CALCA[2], cabeca: "ahoge", detalhe: "sardas", mao: "cafe", corAcessorio: "#f2c14e" },
 ];
 
 export default function LoginPage() {

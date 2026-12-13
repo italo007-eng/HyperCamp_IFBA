@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Permite abrir o servidor de desenvolvimento pelo celular na mesma rede Wi-Fi.
   // Se o IP do computador mudar, atualize aqui (veja com: ipconfig).
-  allowedDevOrigins: ["192.168.1.6"],
+  allowedDevOrigins: ["192.168.1.6", "172.16.40.42"],
   // As telas renderizam no navegador (dados da sessão do aluno), então a validação
   // de "navegação instantânea" só roda onde for pedida explicitamente.
   experimental: {

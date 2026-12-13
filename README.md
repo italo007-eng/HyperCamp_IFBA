@@ -30,7 +30,7 @@ No modo demonstração a conta entra como admin, para mostrar também o painel d
 | Rota | O que faz |
 | --- | --- |
 | `/login` | Login com e-mail institucional (`@ifba.edu.br`) |
-| `/avatar` | Criador de avatar (pele, cabelo, rosto, roupa, acessórios, fundo) |
+| `/avatar` | Criador de avatar em pixel art: pele, 12 cabelos, olhos, boca, roupas, acessórios, mascote (dá para provar itens da loja) |
 | `/` | Início: SUAP, Notícias, Perfil, Class, Jogos.Esi, pontos, Avisos, Chat, Jogos.Alu, Agenda, Loja, avatar e alunos online |
 | `/noticias` | Notícias publicadas pelos admins, com links do site e Instagram |
 | `/jogos-esi` | Desafios de múltipla escolha por matéria |
@@ -38,9 +38,19 @@ No modo demonstração a conta entra como admin, para mostrar também o painel d
 | `/chat` | Chat do campus, salas por semestre e grupos privados |
 | `/jogos-alu` | Jogos dos alunos com link do GitHub e feedback |
 | `/agenda` | Calendário com eventos do campus e anotações pessoais |
-| `/loja` | Troca de pontos por acessórios, fundos e temas |
+| `/loja` | Loja estilo Steam: pacotes em destaque, ofertas, raridades e prévia no seu avatar |
+| `/estilo` | Meu estilo: tema (paleta), fundo, botões, ícones, fonte e efeitos |
 | `/pontos` | Saldo, como ganhar e histórico |
-| `/perfil` | Dados, tema e sair |
+| `/perfil` | Dados, coleção e sair |
+
+## Personalização
+
+O catálogo inteiro fica em `src/lib/catalogo.ts`: 67 itens pagos em 4 raridades (comum, raro, épico, lendário),
+mais 6 pacotes com desconto. A arte é gerada por código, sem imagens:
+
+- `src/lib/avatar.ts`: avatar 32×44 em camadas, com sombreado e contorno automáticos.
+- `src/lib/cenas.ts`: 10 fundos em pixel art (campus, biblioteca, laboratório, caatinga, São João…).
+- `src/lib/visual.ts`: 11 temas de cores, aplicados como variáveis CSS.
 | `/admin` | Publicar notícias, criar desafios e aprovar jogos |
 
 ## Segurança
@@ -58,7 +68,9 @@ No modo demonstração a conta entra como admin, para mostrar também o painel d
 ## Configurar o Supabase
 
 1. Crie um projeto em https://supabase.com.
-2. No **SQL Editor**, rode todo o arquivo `supabase/schema.sql`.
+2. No **SQL Editor**, rode todo o arquivo `supabase/schema.sql` e depois `supabase/seed-loja.sql`
+   (os itens e pacotes da loja). Se mudar o catálogo em `src/lib/catalogo.ts`, rode `npm run seed:loja`
+   para gerar o seed de novo e execute-o outra vez: ele atualiza sem apagar o que os alunos compraram.
 3. Em **Authentication > Providers > Google**, ative o Google com o Client ID e Secret criados no
    Google Cloud Console (tipo "Aplicativo da Web"). Redirecionamento autorizado:
    `https://SEU-PROJETO.supabase.co/auth/v1/callback`.

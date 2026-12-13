@@ -1,4 +1,5 @@
 import type { AvatarConfig } from "./avatar";
+import type { VisualConfig } from "./visual";
 
 export type Papel = "aluno" | "monitor" | "professor" | "admin";
 
@@ -11,6 +12,7 @@ export type Perfil = {
   papel: Papel;
   pontos: number;
   avatar: AvatarConfig | null;
+  visual: VisualConfig;
 };
 
 export type Noticia = {
@@ -79,16 +81,6 @@ export type Evento = {
   hora?: string;
   local?: string;
   tipo: "campus" | "pessoal";
-};
-
-export type TipoItem = "acessorio" | "fundo" | "tema";
-
-export type ItemLoja = {
-  id: string;
-  nome: string;
-  descricao: string;
-  tipo: TipoItem;
-  preco: number;
 };
 
 export type Transacao = { id: string; valor: number; motivo: string; em: string };

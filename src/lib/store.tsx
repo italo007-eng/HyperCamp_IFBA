@@ -5,11 +5,15 @@
 // e as regras de pontos/compras rodam no servidor (ver supabase/schema.sql).
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { sanitizarAvatar, type AvatarConfig } from "./avatar";
+import { AVATAR_PADRAO, SLOTS_AVATAR, sanitizarAvatar, type AvatarConfig } from "./avatar";
+import { PACOTES, POR_ID, precoFinal, precoPacote, type CategoriaAvatar, type CategoriaVisual } from "./catalogo";
 import * as demo from "./demo-data";
+import { SLOTS_VISUAL, VISUAL_PADRAO, aplicarVisual, sanitizarVisual, type VisualConfig } from "./visual";
 import type {
   CategoriaAviso, Evento, Feedback, JogoAlu, Mensagem, Noticia, Perfil, Quiz, Sala, Tentativa, Transacao,
 } from "./types";
+
+export type { VisualConfig };
 
 export const DOMINIO_INSTITUCIONAL = "ifba.edu.br";
 
@@ -33,10 +37,22 @@ type Estado = {
   noticias: Noticia[];
   quizzes: Quiz[];
   ultimoCheckin: string | null;
-  tema: "escuro" | "claro";
 };
 
 const CHAVE = "hypercamp-demo-v1";
+const PONTOS_INICIAIS = 400;
+
+// Itens da primeira versão da loja -> ids do catálogo novo.
+const INVENTARIO_ANTIGO: Record<string, string> = {
+  "acessorio-oculos": "rosto:redondos",
+  "acessorio-bone": "cabeca:bone",
+  "acessorio-fone": "cabeca:fone",
+  "acessorio-coroa": "cabeca:coroa",
+  "fundo-por-do-sol": "fundo:caatinga",
+  "fundo-oceano": "fundo:litoral",
+  "tema-claro": "tema:papel",
+};
+const FUNDO_ANTIGO: Record<string, string> = { por_do_sol: "caatinga", oceano: "litoral" };
 
 const inicial: Estado = {
   perfil: null,
@@ -53,17 +69,31 @@ const inicial: Estado = {
   noticias: demo.NOTICIAS,
   quizzes: demo.QUIZZES,
   ultimoCheckin: null,
-  tema: "escuro",
 };
 
 function carregar(): Estado {
   try {
     const bruto = localStorage.getItem(CHAVE);
     if (!bruto) return inicial;
-    const salvo = JSON.parse(bruto) as Partial<Estado>;
-    const estado = { ...inicial, ...salvo };
+    const salvo = JSON.parse(bruto) as Partial<Estado> & { tema?: string };
+    const { tema: temaAntigo, ...resto } = salvo;
+    const estado: Estado = { ...inicial, ...resto };
+    // inventário: converte ids antigos e descarta o que não existe mais
+    const inv = (Array.isArray(estado.inventario) ? estado.inventario : [])
+      .map((i) => INVENTARIO_ANTIGO[i] ?? i)
+      .filter((i) => POR_ID[i]);
+    estado.inventario = [...new Set(inv)];
     if (estado.perfil) {
-      estado.perfil = { ...estado.perfil, avatar: estado.perfil.avatar ? sanitizarAvatar(estado.perfil.avatar) : null };
+      const p = estado.perfil as Perfil & { avatar: (AvatarConfig & { fundo?: string }) | null };
+      const visualSalvo = p.visual ?? {
+        fundo: FUNDO_ANTIGO[p.avatar?.fundo ?? ""] ?? p.avatar?.fundo,
+        tema: temaAntigo === "claro" ? "papel" : "padrao",
+      };
+      estado.perfil = {
+        ...p,
+        avatar: p.avatar ? sanitizarAvatar(p.avatar, estado.inventario) : null,
+        visual: sanitizarVisual(visualSalvo, estado.inventario),
+      };
     }
     return estado;
   } catch {
@@ -82,7 +112,11 @@ type Acoes = {
   sair: () => void;
   salvarAvatar: (a: AvatarConfig) => void;
   atualizarPerfil: (dados: { nome: string; curso: string; semestre: number }) => Resultado;
-  comprar: (itemId: string) => Resultado;
+  /** compra um item ("categoria:valor") ou um pacote ("pacote:...") */
+  comprar: (id: string) => Resultado;
+  /** veste/aplica um item que a pessoa já tem (ou que é grátis) */
+  equipar: (id: string) => Resultado;
+  salvarVisual: (v: VisualConfig) => void;
   responderQuiz: (quizId: string, respostas: number[]) => { acertos: number; total: number; pontos: number; gabarito: number[] };
   marcarAvisoLido: (avisoId: string) => void;
   alternarCategoria: (c: CategoriaAviso) => void;
@@ -96,7 +130,6 @@ type Acoes = {
   publicarNoticia: (n: { titulo: string; resumo: string; conteudo: string; link?: string }) => Resultado;
   publicarQuiz: (q: { disciplinaId: string; titulo: string; descricao: string; recompensa: number; questoes: { enunciado: string; alternativas: string[]; correta: number }[] }) => Resultado;
   checkin: () => Resultado | null;
-  definirTema: (t: "escuro" | "claro") => Resultado;
 };
 
 const Contexto = createContext<(Estado & Acoes & { pronto: boolean; gabarito: Record<string, number> }) | null>(null);
@@ -123,8 +156,12 @@ export function HyperProvider({ children }: { children: React.ReactNode }) {
       localStorage.setItem(CHAVE, JSON.stringify(estado));
       localStorage.setItem(CHAVE + "-gabarito", JSON.stringify(gabarito));
     } catch {}
-    document.documentElement.dataset.theme = estado.tema === "claro" ? "light" : "dark";
   }, [estado, gabarito, pronto]);
+
+  const visualAtual = estado.perfil?.visual ?? VISUAL_PADRAO;
+  useEffect(() => {
+    aplicarVisual(visualAtual);
+  }, [visualAtual]);
 
   const ganhar = useCallback((s: Estado, valor: number, motivo: string): Estado => {
     if (!s.perfil) return s;
@@ -149,8 +186,9 @@ export function HyperProvider({ children }: { children: React.ReactNode }) {
           curso: "ADS",
           semestre: 3,
           papel: "admin", // no modo demonstração você vê também o painel de administração
-          pontos: 50,
+          pontos: PONTOS_INICIAIS, // pontos de boas-vindas para testar a loja
           avatar: null,
+          visual: VISUAL_PADRAO,
         },
       }));
       return { ok: true };
@@ -159,8 +197,10 @@ export function HyperProvider({ children }: { children: React.ReactNode }) {
       setEstado((s) => ({ ...s, perfil: null }));
     },
     salvarAvatar(a) {
-      const limpo = sanitizarAvatar(a);
-      setEstado((s) => (s.perfil ? { ...s, perfil: { ...s.perfil, avatar: limpo } } : s));
+      setEstado((s) => (s.perfil ? { ...s, perfil: { ...s.perfil, avatar: sanitizarAvatar(a, s.inventario) } } : s));
+    },
+    salvarVisual(v) {
+      setEstado((s) => (s.perfil ? { ...s, perfil: { ...s.perfil, visual: sanitizarVisual(v, s.inventario) } } : s));
     },
     atualizarPerfil({ nome, curso, semestre }) {
       const n = limpar(nome, 60);
@@ -169,17 +209,50 @@ export function HyperProvider({ children }: { children: React.ReactNode }) {
       setEstado((s) => (s.perfil ? { ...s, perfil: { ...s.perfil, nome: n, curso: limpar(curso, 40), semestre } } : s));
       return { ok: true, mensagem: "Perfil salvo." };
     },
-    comprar(itemId) {
-      const item = demo.ITENS_LOJA.find((i) => i.id === itemId);
-      if (!item || !estado.perfil) return { ok: false, erro: "Item não encontrado." };
-      if (estado.inventario.includes(itemId)) return { ok: false, erro: "Você já tem este item." };
-      if (estado.perfil.pontos < item.preco) return { ok: false, erro: "Pontos insuficientes." };
+    comprar(alvo) {
+      if (!estado.perfil) return { ok: false, erro: "Entre primeiro." };
+      const pacote = PACOTES.find((p) => p.id === alvo);
+      let itens: string[], preco: number, nome: string;
+      if (pacote) {
+        const r = precoPacote(pacote, estado.inventario);
+        if (r.faltando.length === 0) return { ok: false, erro: "Você já tem tudo deste pacote." };
+        itens = r.faltando;
+        preco = r.preco;
+        nome = pacote.nome;
+      } else {
+        const item = POR_ID[alvo];
+        if (!item) return { ok: false, erro: "Item não encontrado." };
+        if (item.preco === 0) return { ok: false, erro: "Este item é grátis: é só usar." };
+        if (estado.inventario.includes(alvo)) return { ok: false, erro: "Você já tem este item." };
+        itens = [alvo];
+        preco = precoFinal(item);
+        nome = item.nome;
+      }
+      if (estado.perfil.pontos < preco) return { ok: false, erro: `Faltam ${preco - estado.perfil.pontos} pontos.` };
       setEstado((s) => {
-        if (!s.perfil || s.inventario.includes(itemId) || s.perfil.pontos < item.preco) return s;
-        const s2 = ganhar(s, -item.preco, `Compra: ${item.nome}`);
-        return { ...s2, inventario: [...s2.inventario, itemId] };
+        if (!s.perfil || s.perfil.pontos < preco || itens.some((i) => s.inventario.includes(i))) return s;
+        const s2 = ganhar(s, -preco, `Loja: ${nome}`);
+        return { ...s2, inventario: [...s2.inventario, ...itens] };
       });
-      return { ok: true, mensagem: `${item.nome} é seu!` };
+      return { ok: true, mensagem: `${nome} é seu!` };
+    },
+    equipar(alvo) {
+      const item = POR_ID[alvo];
+      if (!item || !estado.perfil) return { ok: false, erro: "Item não encontrado." };
+      if (item.preco > 0 && !estado.inventario.includes(alvo)) return { ok: false, erro: "Compre este item primeiro." };
+      setEstado((s) => {
+        if (!s.perfil) return s;
+        if ((SLOTS_VISUAL as string[]).includes(item.categoria)) {
+          const visual = { ...s.perfil.visual, [item.categoria as CategoriaVisual]: item.valor };
+          return { ...s, perfil: { ...s.perfil, visual: sanitizarVisual(visual, s.inventario) } };
+        }
+        if ((SLOTS_AVATAR as string[]).includes(item.categoria)) {
+          const avatar = { ...(s.perfil.avatar ?? AVATAR_PADRAO), [item.categoria as CategoriaAvatar]: item.valor };
+          return { ...s, perfil: { ...s.perfil, avatar: sanitizarAvatar(avatar, s.inventario) } };
+        }
+        return s;
+      });
+      return { ok: true, mensagem: `${item.nome} equipado.` };
     },
     responderQuiz(quizId, respostas) {
       const quiz = estado.quizzes.find((q) => q.id === quizId);
@@ -304,13 +377,9 @@ export function HyperProvider({ children }: { children: React.ReactNode }) {
     checkin() {
       const hoje = new Date().toISOString().slice(0, 10);
       if (!estado.perfil || estado.ultimoCheckin === hoje) return null;
-      setEstado((s) => ({ ...ganhar(s, 5, "Entrada diária"), ultimoCheckin: hoje }));
+      // confere de novo dentro do updater: a ação pode ser chamada duas vezes seguidas
+      setEstado((s) => (s.ultimoCheckin === hoje ? s : { ...ganhar(s, 5, "Entrada diária"), ultimoCheckin: hoje }));
       return { ok: true, mensagem: "+5 pontos pela visita de hoje!" };
-    },
-    definirTema(t) {
-      if (t === "claro" && !estado.inventario.includes("tema-claro")) return { ok: false, erro: "Compre o tema claro na Loja." };
-      setEstado((s) => ({ ...s, tema: t }));
-      return { ok: true };
     },
   }), [estado, gabarito, ganhar]);
 

@@ -1,5 +1,5 @@
 // Dados de demonstração: usados enquanto o Supabase não estiver configurado.
-import type { Aviso, Disciplina, Evento, Feedback, ItemLoja, JogoAlu, Mensagem, Noticia, Quiz, Sala } from "./types";
+import type { Aviso, Disciplina, Evento, Feedback, JogoAlu, Mensagem, Noticia, Quiz, Sala } from "./types";
 
 const hoje = new Date();
 const dia = (offset: number) => {
@@ -136,17 +136,6 @@ export const EVENTOS: Evento[] = [
   { id: "e1", titulo: "Abertura da Semana de C&T", descricao: "Auditório principal.", data: dia(3), hora: "08:00", local: "Auditório", tipo: "campus" },
   { id: "e2", titulo: "Hackathon interno", descricao: "Laboratório de informática.", data: dia(10), hora: "18:00", local: "Lab. 2", tipo: "campus" },
   { id: "e3", titulo: "Reunião da coordenação", descricao: "Estágio e TCC.", data: dia(1), hora: "15:00", local: "Auditório", tipo: "campus" },
-];
-
-export const ITENS_LOJA: ItemLoja[] = [
-  { id: "acessorio-oculos", nome: "Óculos", descricao: "Armação clássica para o avatar.", tipo: "acessorio", preco: 40 },
-  { id: "acessorio-bone", nome: "Boné", descricao: "Aba reta, escolha a cor no editor.", tipo: "acessorio", preco: 60 },
-  { id: "acessorio-fone", nome: "Fone gamer", descricao: "Para quem vive nos Jogos.Alu.", tipo: "acessorio", preco: 80 },
-  { id: "acessorio-coroa", nome: "Coroa", descricao: "Item raro para quem domina os desafios.", tipo: "acessorio", preco: 250 },
-  { id: "fundo-campus", nome: "Fundo Campus", descricao: "Verde do campus atrás do avatar.", tipo: "fundo", preco: 30 },
-  { id: "fundo-por-do-sol", nome: "Fundo Pôr do sol", descricao: "O fim de tarde de Irecê.", tipo: "fundo", preco: 50 },
-  { id: "fundo-oceano", nome: "Fundo Oceano", descricao: "Azul profundo.", tipo: "fundo", preco: 50 },
-  { id: "tema-claro", nome: "Tema claro", descricao: "Deixa o app com fundo claro.", tipo: "tema", preco: 70 },
 ];
 
 export const ONLINE_BASE = 37;

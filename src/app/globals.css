@@ -1,7 +1,10 @@
 @import "tailwindcss";
 
-:root,
-:root[data-theme="dark"] {
+/* Tema padrão. Os outros temas são aplicados por JavaScript (src/lib/visual.ts)
+   sobrescrevendo estas mesmas variáveis. */
+:root {
+  --font-pixel: var(--fonte-pixelify);
+  --raio-btn: 12px;
   --bg: #0d0f17;
   --surface: #161926;
   --surface-2: #1e2233;
@@ -22,26 +25,9 @@
   --plate: #4a5275;
 }
 
-:root[data-theme="light"] {
-  --bg: #f3f1ea;
-  --surface: #ffffff;
-  --surface-2: #f7f5ef;
-  --surface-3: #ebe8de;
-  --line: #ddd8ca;
-  --line-strong: #c7c0ad;
-  --text: #1b1d26;
-  --muted: #5d6275;
-  --faint: #8a8fa0;
-  --accent: #1f8f50;
-  --accent-ink: #ffffff;
-  --accent-soft: #dcf2e4;
-  --gold: #b7860b;
-  --gold-soft: #fbf0cf;
-  --danger: #c93c3c;
-  --info: #2d6cdf;
-  --shadow: #c9c3b1;
-  --plate: #e4e0d3;
-}
+:root[data-fonte="silkscreen"] { --font-pixel: var(--fonte-silkscreen); }
+:root[data-fonte="vt323"] { --font-pixel: var(--fonte-vt323); }
+:root[data-fonte="press"] { --font-pixel: var(--fonte-press); }
 
 @theme inline {
   --color-bg: var(--bg);
@@ -107,6 +93,46 @@ body {
   filter: brightness(1.08);
 }
 
+/* Estilos de botão comprados na loja */
+/* (data-estilo="..." num botão força um estilo: usado nas prévias da loja) */
+:root[data-botoes="suave"] .btn-pixel:not([data-estilo]),
+.btn-pixel[data-estilo="suave"] {
+  border-width: 1px;
+  border-color: var(--line);
+  box-shadow: 0 6px 16px -8px var(--shadow);
+  border-radius: 18px !important;
+}
+:root[data-botoes="suave"] .btn-pixel:not([data-estilo]):active,
+.btn-pixel[data-estilo="suave"]:active {
+  transform: scale(0.97);
+  box-shadow: 0 2px 6px -4px var(--shadow);
+}
+:root[data-botoes="retro"] .btn-pixel:not([data-estilo]),
+.btn-pixel[data-estilo="retro"] {
+  border-radius: 0 !important;
+  border-color: var(--text);
+  box-shadow: 4px 4px 0 var(--accent);
+}
+:root[data-botoes="retro"] .btn-pixel:not([data-estilo]):active,
+.btn-pixel[data-estilo="retro"]:active {
+  transform: translate(4px, 4px);
+  box-shadow: 0 0 0 var(--accent);
+}
+:root[data-botoes="brilho"] .btn-pixel:not([data-estilo]),
+.btn-pixel[data-estilo="brilho"] {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--line-strong));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 25%, transparent), 0 0 14px -2px color-mix(in srgb, var(--accent) 55%, transparent);
+}
+:root[data-botoes="brilho"] .btn-pixel:not([data-estilo]):active,
+.btn-pixel[data-estilo="brilho"]:active {
+  transform: scale(0.97);
+  box-shadow: 0 0 22px 0 color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+/* Fontes pixel com tamanhos diferentes: VT323 é pequena, Press Start é larga. */
+:root[data-fonte="vt323"] .font-pixel { font-size-adjust: 0.56; }
+:root[data-fonte="press"] .font-pixel { font-size-adjust: 0.4; line-height: 1.45; }
+
 .diamante {
   width: 46px;
   height: 46px;
@@ -116,6 +142,11 @@ body {
 .diamante > * {
   transform: rotate(-45deg);
 }
+
+/* Pacote de ícones: os dois estilos vão no HTML e o CSS escolhe qual aparece. */
+.ico-pixel { display: none; }
+:root[data-icones="pixel"] .ico-pixel { display: block; }
+:root[data-icones="pixel"] .ico-linha { display: none; }
 
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -136,7 +167,42 @@ body {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.35; }
 }
+@keyframes subir {
+  0% { transform: translateY(0) translateX(0); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translateY(-105vh) translateX(var(--deriva, 12px)); opacity: 0; }
+}
+@keyframes cair {
+  0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+  10% { opacity: 1; }
+  100% { transform: translateY(105vh) translateX(var(--deriva, 12px)) rotate(var(--giro, 200deg)); opacity: 0; }
+}
+@keyframes cintilar {
+  0%, 100% { transform: scale(0.4); opacity: 0; }
+  50% { transform: scale(1); opacity: 1; }
+}
+@keyframes brilho-passa {
+  from { transform: translateX(-120%) skewX(-20deg); }
+  to { transform: translateX(220%) skewX(-20deg); }
+}
+.particula { position: absolute; will-change: transform, opacity; opacity: 0; }
+/* Sem animação (preferência do sistema): as partículas ficam paradas no lugar. */
+@media (prefers-reduced-motion: reduce) {
+  .particula { opacity: 0.85; top: var(--y) !important; bottom: auto !important; }
+}
 @media (prefers-reduced-motion: no-preference) {
+  .particula.sobe { animation: subir var(--dur, 9s) linear var(--atraso, 0s) infinite; }
+  .particula.cai { animation: cair var(--dur, 9s) linear var(--atraso, 0s) infinite; }
+  .particula.pisca { animation: cintilar var(--dur, 3s) ease-in-out var(--atraso, 0s) infinite; }
+  .reluz::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.28), transparent);
+    animation: brilho-passa 2.8s ease-in-out infinite;
+    pointer-events: none;
+  }
   .anima-respirar { animation: respirar 2.4s ease-in-out infinite; }
   .anima-entrar { animation: entrar 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .anima-pulso { animation: pulso 1.6s ease-in-out infinite; }

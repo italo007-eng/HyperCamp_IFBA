@@ -43,6 +43,12 @@ No modo demonstração a conta entra como admin, para mostrar também o painel d
 | `/pontos` | Saldo, como ganhar e histórico |
 | `/perfil` | Dados, coleção e sair |
 | `/admin` | Publicar notícias, criar desafios e aprovar jogos |
+| `/ajuda` | Central de ajuda (botão "?" em todas as telas): assistente que responde perguntas sobre o app e o SUAP e manual escrito com busca |
+
+O assistente da central de ajuda é uma IA básica baseada em regras (`src/lib/assistente.ts`): compara as
+palavras da pergunta com a base do manual (`src/lib/ajuda.ts`) e responde com o tópico mais provável e
+sugestões. Roda no próprio aparelho, sem custo e sem enviar a pergunta para fora. Para mudar ou incluir
+respostas, edite `src/lib/ajuda.ts`.
 
 ## Personalização
 

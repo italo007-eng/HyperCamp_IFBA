@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Pixelify_Sans, Press_Start_2P, Silkscreen, VT323 } from "next/font/google";
+import { BotaoAjuda } from "@/components/botao-ajuda";
 import { HyperProvider } from "@/lib/store";
 import "./globals.css";
 
@@ -28,7 +29,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" data-theme="dark" className={`${geist.variable} ${pixel.variable} ${silkscreen.variable} ${vt323.variable} ${press.variable} h-full antialiased`}>
       <body className="min-h-full font-sans">
-        <HyperProvider>{children}</HyperProvider>
+        <HyperProvider>
+          {children}
+          <BotaoAjuda />
+        </HyperProvider>
       </body>
     </html>
   );

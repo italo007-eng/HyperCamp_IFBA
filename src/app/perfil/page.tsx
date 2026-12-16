@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight, LogOut, Palette, Shield, Shirt, ShoppingBag } from "lucide-react";
+import { ChevronRight, CircleHelp, LogOut, Palette, Shield, Shirt, ShoppingBag } from "lucide-react";
 import { AvatarPixel } from "@/components/avatar-pixel";
 import { Cena } from "@/components/cena";
 import { Aviso, TelaInterna } from "@/components/shell";
@@ -79,6 +79,7 @@ export default function PerfilPage() {
       </section>
 
       <section className="mt-6 space-y-2.5">
+        <Link href="/ajuda?de=%2Fperfil" className="btn-pixel flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold"><CircleHelp className="size-4" /> Central de ajuda</Link>
         {perfil.papel !== "aluno" && (
           <Link href="/admin" className="btn-pixel flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold"><Shield className="size-4" /> Painel de administração</Link>
         )}

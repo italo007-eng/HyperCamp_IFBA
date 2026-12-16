@@ -71,6 +71,7 @@ mais 6 pacotes com desconto. A arte é gerada por código, sem imagens:
 2. No **SQL Editor**, rode todo o arquivo `supabase/schema.sql` e depois `supabase/seed-loja.sql`
    (os itens e pacotes da loja). Se mudar o catálogo em `src/lib/catalogo.ts`, rode `npm run seed:loja`
    para gerar o seed de novo e execute-o outra vez: ele atualiza sem apagar o que os alunos compraram.
+   Rode também `supabase/seed-disciplinas.sql` (as matérias dos desafios; edite a lista antes).
 3. Em **Authentication > Providers > Google**, ative o Google com o Client ID e Secret criados no
    Google Cloud Console (tipo "Aplicativo da Web"). Redirecionamento autorizado:
    `https://SEU-PROJETO.supabase.co/auth/v1/callback`.
@@ -81,6 +82,11 @@ mais 6 pacotes com desconto. A arte é gerada por código, sem imagens:
    com a URL e a chave presentes (a integração Supabase + Vercel cria essas duas sozinha).
 6. Depois de entrar uma vez, torne sua conta admin no SQL Editor:
    `update perfis set papel = 'admin' where email = 'seu.email@ifba.edu.br';`
+
+Com o login ligado, o app troca o modo demonstração (`src/lib/store-demo.tsx`) pelo modo Supabase
+(`src/lib/store-supabase.tsx`): as telas são as mesmas, mas os dados vêm do banco, pontos e compras
+passam pelas funções do banco, o chat chega em tempo real e o contador "online" mostra quem está com
+o app aberto. Quem entra começa como aluno, com 0 pontos.
 
 ## Publicar na Vercel
 

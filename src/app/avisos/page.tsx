@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { BellOff, SlidersHorizontal } from "lucide-react";
 import { TelaInterna, tempoRelativo } from "@/components/shell";
-import { AVISOS } from "@/lib/demo-data";
 import { useHyper } from "@/lib/store";
 import type { CategoriaAviso } from "@/lib/types";
 
@@ -16,15 +15,15 @@ const CATEGORIAS: Record<CategoriaAviso, { nome: string; cor: string }> = {
 };
 
 export default function AvisosPage() {
-  const { avisosLidos, categoriasSilenciadas, marcarAvisoLido, alternarCategoria } = useHyper();
+  const { modo, avisos, avisosLidos, categoriasSilenciadas, marcarAvisoLido, alternarCategoria } = useHyper();
   const [ajustes, setAjustes] = useState(false);
   const [aberto, setAberto] = useState<string | null>(null);
-  const visiveis = AVISOS.filter((a) => !categoriasSilenciadas.includes(a.categoria));
+  const visiveis = avisos.filter((a) => !categoriasSilenciadas.includes(a.categoria));
 
   return (
     <TelaInterna
       titulo="Avisos"
-      subtitulo="Do seu e-mail institucional"
+      subtitulo={modo === "demo" ? "Do seu e-mail institucional" : "Comunicados do campus"}
       acao={
         <button onClick={() => setAjustes((v) => !v)} aria-expanded={ajustes} aria-label="Personalizar avisos" className="btn-pixel grid size-10 place-items-center rounded-xl">
           <SlidersHorizontal className="size-[18px]" />
@@ -71,7 +70,7 @@ export default function AvisosPage() {
         })}
         {visiveis.length === 0 && (
           <li className="flex flex-col items-center gap-2 py-12 text-center text-sm text-muted">
-            <BellOff className="size-6" /> Você silenciou todas as categorias.
+            <BellOff className="size-6" /> {avisos.length === 0 ? "Nenhum aviso por enquanto." : "Você silenciou todas as categorias."}
           </li>
         )}
       </ul>

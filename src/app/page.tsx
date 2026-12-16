@@ -8,7 +8,7 @@ import { Cena } from "@/components/cena";
 import { Efeito } from "@/components/efeito";
 import { Icone } from "@/components/icone";
 import { Protegido, tempoRelativo, useOnline } from "@/components/shell";
-import { AVISOS, LINKS } from "@/lib/demo-data";
+import { LINKS } from "@/lib/demo-data";
 import { useHyper } from "@/lib/store";
 
 export default function Inicio() {
@@ -20,25 +20,30 @@ export default function Inicio() {
 }
 
 function Home() {
-  const { perfil, avisosLidos, categoriasSilenciadas, mensagens, checkin } = useHyper();
+  const { modo, perfil, avisos, avisosLidos, categoriasSilenciadas, mensagens, salas, checkin } = useHyper();
   const online = useOnline();
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    const r = checkin();
-    if (r?.ok && r.mensagem) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
+    let t: ReturnType<typeof setTimeout> | undefined;
+    let ativo = true;
+    checkin().then((r) => {
+      if (!ativo || !r?.ok || !r.mensagem) return;
       setToast(r.mensagem);
-      const t = setTimeout(() => setToast(null), 3200);
-      return () => clearTimeout(t);
-    }
+      t = setTimeout(() => setToast(null), 3200);
+    });
+    return () => {
+      ativo = false;
+      clearTimeout(t);
+    };
     // só na abertura da tela
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (!perfil?.avatar) return null;
-  const naoLidos = AVISOS.filter((a) => !avisosLidos.includes(a.id) && !categoriasSilenciadas.includes(a.categoria)).length;
-  const ultimas = mensagens.filter((m) => m.salaId === "campus").slice(-4);
+  const naoLidos = avisos.filter((a) => !avisosLidos.includes(a.id) && !categoriasSilenciadas.includes(a.categoria)).length;
+  const campusId = salas.find((s) => s.tipo === "campus")?.id;
+  const ultimas = mensagens.filter((m) => m.salaId === campusId).slice(-4);
   const primeiroNome = perfil.nome.split(" ")[0];
 
   return (
@@ -81,7 +86,7 @@ function Home() {
             </span>
             <span className="flex-1">
               <span className="block text-sm font-semibold">Avisos</span>
-              <span className="block text-xs text-muted">{naoLidos > 0 ? `${naoLidos} novos do e-mail institucional` : "Tudo lido"}</span>
+              <span className="block text-xs text-muted">{naoLidos > 0 ? `${naoLidos} ${naoLidos === 1 ? "novo" : "novos"}${modo === "demo" ? " do e-mail institucional" : ""}` : "Tudo lido"}</span>
             </span>
             <ChevronRight className="size-4 text-faint transition-transform group-hover:translate-x-0.5" />
           </Link>

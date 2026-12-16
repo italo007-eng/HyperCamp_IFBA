@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import { Check, Plus, Trash2 } from "lucide-react";
 import { Aviso, TelaInterna } from "@/components/shell";
-import { DISCIPLINAS } from "@/lib/demo-data";
-import { useHyper } from "@/lib/store";
+import { useHyper, type Resultado } from "@/lib/store";
+
+type Msg = { tipo: "ok" | "erro"; texto: string } | null;
+const paraMsg = (r: Resultado): Msg => (r.ok ? { tipo: "ok", texto: r.mensagem ?? "" } : { tipo: "erro", texto: r.erro });
 
 type Aba = "noticia" | "quiz" | "jogos";
 type QuestaoForm = { enunciado: string; alternativas: string[]; correta: number };
@@ -49,10 +51,18 @@ export default function AdminPage() {
 function FormNoticia() {
   const { publicarNoticia } = useHyper();
   const [d, setD] = useState({ titulo: "", resumo: "", conteudo: "", link: "" });
-  const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [salvando, setSalvando] = useState(false);
   return (
     <form
-      onSubmit={(e) => { e.preventDefault(); const r = publicarNoticia({ ...d, link: d.link || undefined }); setMsg(r.ok ? { tipo: "ok", texto: r.mensagem ?? "" } : { tipo: "erro", texto: r.erro }); if (r.ok) setD({ titulo: "", resumo: "", conteudo: "", link: "" }); }}
+      onSubmit={async (e) => {
+        e.preventDefault();
+        setSalvando(true);
+        const r = await publicarNoticia({ ...d, link: d.link || undefined });
+        setSalvando(false);
+        setMsg(paraMsg(r));
+        if (r.ok) setD({ titulo: "", resumo: "", conteudo: "", link: "" });
+      }}
       className="space-y-2.5"
     >
       {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
@@ -60,33 +70,41 @@ function FormNoticia() {
       <input value={d.resumo} maxLength={200} onChange={(e) => setD({ ...d, resumo: e.target.value })} placeholder="Resumo (aparece na lista)" className="campo h-11" />
       <textarea value={d.conteudo} maxLength={4000} rows={6} onChange={(e) => setD({ ...d, conteudo: e.target.value })} placeholder="Texto completo" className="campo resize-y" />
       <input value={d.link} inputMode="url" onChange={(e) => setD({ ...d, link: e.target.value })} placeholder="Link para o site ou Instagram (https://, opcional)" className="campo h-11" />
-      <button className="btn-pixel btn-primario h-11 w-full rounded-xl text-sm font-semibold">Publicar notícia</button>
+      <button disabled={salvando} className="btn-pixel btn-primario h-11 w-full rounded-xl text-sm font-semibold disabled:opacity-60">{salvando ? "Publicando…" : "Publicar notícia"}</button>
     </form>
   );
 }
 
 function FormQuiz() {
-  const { publicarQuiz } = useHyper();
-  const [cab, setCab] = useState({ disciplinaId: DISCIPLINAS[0].id, titulo: "", descricao: "", recompensa: 20 });
+  const { publicarQuiz, disciplinas } = useHyper();
+  const [cab, setCab] = useState({ disciplinaId: "", titulo: "", descricao: "", recompensa: 20 });
   const [questoes, setQuestoes] = useState<QuestaoForm[]>([novaQuestao()]);
-  const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [msg, setMsg] = useState<Msg>(null);
+  const [salvando, setSalvando] = useState(false);
+  const disciplinaId = cab.disciplinaId || disciplinas[0]?.id || "";
 
   const mudarQ = (i: number, parcial: Partial<QuestaoForm>) => setQuestoes((qs) => qs.map((q, j) => (j === i ? { ...q, ...parcial } : q)));
 
+  if (disciplinas.length === 0) {
+    return <p className="py-10 text-center text-sm text-muted">Nenhuma matéria cadastrada ainda. Um admin precisa cadastrar as matérias no banco (supabase/seed-disciplinas.sql).</p>;
+  }
+
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        const r = publicarQuiz({ ...cab, questoes });
-        setMsg(r.ok ? { tipo: "ok", texto: r.mensagem ?? "" } : { tipo: "erro", texto: r.erro });
+        setSalvando(true);
+        const r = await publicarQuiz({ ...cab, disciplinaId, questoes });
+        setSalvando(false);
+        setMsg(paraMsg(r));
         if (r.ok) { setCab({ ...cab, titulo: "", descricao: "" }); setQuestoes([novaQuestao()]); }
       }}
       className="space-y-3"
     >
       {msg && <Aviso tipo={msg.tipo}>{msg.texto}</Aviso>}
       <label className="block text-sm font-medium">Matéria
-        <select value={cab.disciplinaId} onChange={(e) => setCab({ ...cab, disciplinaId: e.target.value })} className="campo mt-1 h-11">
-          {DISCIPLINAS.map((d) => <option key={d.id} value={d.id}>{d.nome} · {d.semestre}º sem.</option>)}
+        <select value={disciplinaId} onChange={(e) => setCab({ ...cab, disciplinaId: e.target.value })} className="campo mt-1 h-11">
+          {disciplinas.map((d) => <option key={d.id} value={d.id}>{d.nome} · {d.semestre}º sem.</option>)}
         </select>
       </label>
       <input value={cab.titulo} maxLength={80} onChange={(e) => setCab({ ...cab, titulo: e.target.value })} placeholder="Título do desafio" className="campo h-11" />
@@ -116,23 +134,25 @@ function FormQuiz() {
       ))}
 
       <button type="button" onClick={() => setQuestoes((qs) => [...qs, novaQuestao()])} disabled={questoes.length >= 20} className="btn-pixel flex h-10 w-full items-center justify-center gap-1.5 rounded-xl text-sm font-semibold"><Plus className="size-4" /> Adicionar questão</button>
-      <button className="btn-pixel btn-primario h-11 w-full rounded-xl text-sm font-semibold">Publicar desafio</button>
+      <button disabled={salvando} className="btn-pixel btn-primario h-11 w-full rounded-xl text-sm font-semibold disabled:opacity-60">{salvando ? "Publicando…" : "Publicar desafio"}</button>
     </form>
   );
 }
 
 function AprovarJogos() {
   const { jogos, aprovarJogo } = useHyper();
+  const [msg, setMsg] = useState<Msg>(null);
   const pendentes = jogos.filter((j) => !j.aprovado);
-  if (pendentes.length === 0) return <p className="py-10 text-center text-sm text-muted">Nenhum jogo aguardando aprovação.</p>;
+  if (pendentes.length === 0) return <p className="py-10 text-center text-sm text-muted">{msg?.tipo === "ok" ? msg.texto + " " : ""}Nenhum jogo aguardando aprovação.</p>;
   return (
     <ul className="space-y-2.5">
+      {msg && <li><Aviso tipo={msg.tipo}>{msg.texto}</Aviso></li>}
       {pendentes.map((j) => (
         <li key={j.id} className="rounded-xl border-2 border-line bg-surface p-3.5">
           <p className="font-semibold">{j.titulo}</p>
           <p className="text-xs text-muted">por {j.autor}</p>
           <a href={j.repoUrl} target="_blank" rel="noopener noreferrer" className="mt-1 block truncate text-sm text-info underline">{j.repoUrl}</a>
-          <button onClick={() => aprovarJogo(j.id)} className="btn-pixel btn-primario mt-3 h-9 w-full rounded-lg text-sm font-semibold">Aprovar</button>
+          <button onClick={async () => setMsg(paraMsg(await aprovarJogo(j.id)))} className="btn-pixel btn-primario mt-3 h-9 w-full rounded-lg text-sm font-semibold">Aprovar</button>
         </li>
       ))}
     </ul>

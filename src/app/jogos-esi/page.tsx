@@ -4,11 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, ChevronRight, Star } from "lucide-react";
 import { TelaInterna } from "@/components/shell";
-import { DISCIPLINAS } from "@/lib/demo-data";
 import { useHyper } from "@/lib/store";
 
 export default function JogosEsiPage() {
-  const { quizzes, tentativas, perfil } = useHyper();
+  const { quizzes, tentativas, perfil, disciplinas } = useHyper();
   const [filtro, setFiltro] = useState<string>("todas");
   const lista = quizzes.filter((q) => filtro === "todas" || q.disciplinaId === filtro);
   const podeCriar = perfil && perfil.papel !== "aluno";
@@ -20,7 +19,7 @@ export default function JogosEsiPage() {
       acao={podeCriar ? <Link href="/admin?aba=quiz" className="btn-pixel rounded-lg px-3 py-2 text-xs font-semibold">Criar</Link> : undefined}
     >
       <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
-        {[{ id: "todas", nome: "Todas" }, ...DISCIPLINAS].map((d) => (
+        {[{ id: "todas", nome: "Todas" }, ...disciplinas.filter((d) => quizzes.some((q) => q.disciplinaId === d.id))].map((d) => (
           <button
             key={d.id}
             onClick={() => setFiltro(d.id)}
@@ -34,7 +33,7 @@ export default function JogosEsiPage() {
 
       <ul className="mt-4 space-y-3">
         {lista.map((q) => {
-          const disc = DISCIPLINAS.find((d) => d.id === q.disciplinaId);
+          const disc = disciplinas.find((d) => d.id === q.disciplinaId);
           const melhor = tentativas.filter((t) => t.quizId === q.id).sort((a, b) => b.acertos - a.acertos)[0];
           return (
             <li key={q.id}>

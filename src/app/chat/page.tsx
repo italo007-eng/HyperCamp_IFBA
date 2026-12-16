@@ -7,30 +7,34 @@ import { useHyper } from "@/lib/store";
 
 export default function ChatPage() {
   const { perfil, salas, mensagens, enviarMensagem, criarGrupo } = useHyper();
-  const [salaId, setSalaId] = useState("campus");
+  const [salaId, setSalaId] = useState<string | null>(null);
   const [texto, setTexto] = useState("");
+  const [enviando, setEnviando] = useState(false);
   const [novoGrupo, setNovoGrupo] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const fim = useRef<HTMLDivElement>(null);
 
   // Salas que o aluno vê: campus, semestres e grupos dos quais é membro.
   const visiveis = salas.filter((s) => s.tipo !== "grupo" || s.membros?.includes(perfil?.id ?? ""));
-  const sala = visiveis.find((s) => s.id === salaId) ?? visiveis[0];
+  const sala = visiveis.find((s) => s.id === salaId) ?? visiveis.find((s) => s.tipo === "campus") ?? visiveis[0];
   const doSala = mensagens.filter((m) => m.salaId === sala?.id);
 
   useEffect(() => {
     fim.current?.scrollIntoView({ behavior: "smooth" });
   }, [doSala.length, salaId]);
 
-  function enviar(e: React.FormEvent) {
+  async function enviar(e: React.FormEvent) {
     e.preventDefault();
-    const r = enviarMensagem(sala.id, texto);
+    if (!sala || enviando) return;
+    setEnviando(true);
+    const r = await enviarMensagem(sala.id, texto);
+    setEnviando(false);
     if (r.ok) { setTexto(""); setErro(null); } else setErro(r.erro);
   }
 
-  function criar(e: React.FormEvent) {
+  async function criar(e: React.FormEvent) {
     e.preventDefault();
-    const r = criarGrupo(novoGrupo ?? "");
+    const r = await criarGrupo(novoGrupo ?? "");
     if (r.ok) setNovoGrupo(null); else setErro(r.erro);
   }
 
@@ -86,7 +90,7 @@ export default function ChatPage() {
           {erro && <Aviso tipo="erro">{erro}</Aviso>}
           <div className="flex gap-2">
             <input value={texto} onChange={(e) => setTexto(e.target.value)} maxLength={500} placeholder={`Mensagem para ${sala?.nome}`} className="campo h-11" aria-label="Mensagem" />
-            <button aria-label="Enviar" disabled={!texto.trim()} className="btn-pixel btn-primario grid size-11 shrink-0 place-items-center rounded-xl disabled:opacity-40">
+            <button aria-label="Enviar" disabled={!texto.trim() || enviando} className="btn-pixel btn-primario grid size-11 shrink-0 place-items-center rounded-xl disabled:opacity-40">
               <Send className="size-[18px]" />
             </button>
           </div>

@@ -34,6 +34,8 @@ export default function AvatarPage() {
   const [aba, setAba] = useState<Aba>("Corpo");
   const [slot, setSlot] = useState<CategoriaAvatar>("cabeca");
   const [rascunho, setRascunho] = useState<AvatarConfig | null>(null);
+  const [salvando, setSalvando] = useState(false);
+  const [erroSalvar, setErroSalvar] = useState<string | null>(null);
   const primeiraVez = !perfil?.avatar;
 
   useEffect(() => {
@@ -67,12 +69,15 @@ export default function AvatarPage() {
     });
   }
 
-  function salvar() {
+  async function salvar() {
     // item só "de prova" volta para o que estava salvo antes (o store também valida)
     const final = { ...atual };
     for (const i of provando) (final as Record<string, string>)[i.categoria] = (perfil!.avatar ?? AVATAR_PADRAO)[i.categoria as CategoriaAvatar];
-    salvarAvatar(final);
-    router.replace("/");
+    setSalvando(true);
+    const r = await salvarAvatar(final);
+    setSalvando(false);
+    if (r.ok) router.replace("/");
+    else setErroSalvar(r.erro);
   }
 
   const corAcessorioUsada = SLOTS_AVATAR.some((c) => POR_ID[`${c}:${atual[c]}`]?.usaCor) || atual.cabelo === "trancas";
@@ -192,14 +197,15 @@ export default function AvatarPage() {
       </section>
 
       <div className="fixed inset-x-0 bottom-0 z-20 border-t-2 border-line bg-bg/90 backdrop-blur">
+        {erroSalvar && <p role="alert" className="mx-auto max-w-md px-4 pt-3 text-sm text-danger">{erroSalvar}</p>}
         <div className="mx-auto flex max-w-md gap-2.5 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
           {provando.length > 0 && (
             <Link href="/loja" className="btn-pixel flex h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold text-gold">
               <ShoppingBag className="size-4" /> Loja
             </Link>
           )}
-          <button onClick={salvar} className="btn-pixel btn-primario flex h-12 flex-1 items-center justify-center gap-2 rounded-xl font-semibold">
-            <Check className="size-5" /> {primeiraVez ? "Pronto, entrar no campus" : "Salvar avatar"}
+          <button onClick={salvar} disabled={salvando} className="btn-pixel btn-primario flex h-12 flex-1 items-center justify-center gap-2 rounded-xl font-semibold disabled:opacity-60">
+            <Check className="size-5" /> {salvando ? "Salvando…" : primeiraVez ? "Pronto, entrar no campus" : "Salvar avatar"}
           </button>
         </div>
       </div>

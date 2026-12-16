@@ -13,6 +13,18 @@ export const loginSupabaseAtivo = process.env.NEXT_PUBLIC_LOGIN_SUPABASE === "at
 /** true quando o Supabase está pronto para uso; caso contrário o app roda em modo demonstração. */
 export const supabaseConfigurado = Boolean(url && chave && loginSupabaseAtivo);
 
+/** Pergunta ao Supabase se o login com Google já foi ligado (Authentication > Providers > Google). */
+export async function googleHabilitado(): Promise<boolean> {
+  if (!url || !chave) return false;
+  try {
+    const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: chave } });
+    const j = (await r.json()) as { external?: { google?: boolean } };
+    return Boolean(j.external?.google);
+  } catch {
+    return false;
+  }
+}
+
 export function criarClienteNavegador() {
   if (!supabaseConfigurado || !url || !chave) return null;
   return createBrowserClient(url, chave);

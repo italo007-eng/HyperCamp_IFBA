@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Check, Star, X } from "lucide-react";
 import { TelaInterna } from "@/components/shell";
-import { useHyper } from "@/lib/store";
+import { useHyper, type ResultadoQuiz } from "@/lib/store";
 
 const LETRAS = ["A", "B", "C", "D", "E"];
 
@@ -15,7 +15,9 @@ export default function QuizPage() {
   const quiz = quizzes.find((q) => q.id === id);
   const [passo, setPasso] = useState(0);
   const [respostas, setRespostas] = useState<number[]>([]);
-  const [resultado, setResultado] = useState<ReturnType<typeof responderQuiz> | null>(null);
+  const [resultado, setResultado] = useState<Extract<ResultadoQuiz, { ok: true }> | null>(null);
+  const [corrigindo, setCorrigindo] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
 
   if (!quiz) {
     return (
@@ -28,10 +30,16 @@ export default function QuizPage() {
   const questao = quiz.questoes[passo];
   const escolhida = respostas[passo];
 
-  function avancar() {
-    if (escolhida === undefined || !quiz) return;
-    if (passo < quiz.questoes.length - 1) setPasso(passo + 1);
-    else setResultado(responderQuiz(quiz.id, respostas));
+  async function avancar() {
+    if (escolhida === undefined || !quiz || corrigindo) return;
+    if (passo < quiz.questoes.length - 1) {
+      setPasso(passo + 1);
+      return;
+    }
+    setCorrigindo(true);
+    const r = await responderQuiz(quiz.id, respostas);
+    setCorrigindo(false);
+    if (r.ok) { setResultado(r); setErro(null); } else setErro(r.erro);
   }
 
   if (resultado) {
@@ -99,8 +107,9 @@ export default function QuizPage() {
         ))}
       </div>
 
-      <button onClick={avancar} disabled={escolhida === undefined} className="btn-pixel btn-primario mt-6 h-12 w-full rounded-xl font-semibold disabled:cursor-not-allowed disabled:opacity-40">
-        {passo < quiz.questoes.length - 1 ? "Próxima" : "Ver resultado"}
+      {erro && <p role="alert" className="mt-4 text-sm text-danger">{erro}</p>}
+      <button onClick={avancar} disabled={escolhida === undefined || corrigindo} className="btn-pixel btn-primario mt-6 h-12 w-full rounded-xl font-semibold disabled:cursor-not-allowed disabled:opacity-40">
+        {passo < quiz.questoes.length - 1 ? "Próxima" : corrigindo ? "Corrigindo…" : "Ver resultado"}
       </button>
     </TelaInterna>
   );

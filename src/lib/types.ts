@@ -66,12 +66,13 @@ export type JogoAlu = {
   titulo: string;
   descricao: string;
   autor: string;
+  autorId?: string;
   repoUrl: string;
   jogarUrl?: string;
   aprovado: boolean;
 };
 
-export type Feedback = { id: string; jogoId: string; autorNome: string; nota: number; comentario: string; em: string };
+export type Feedback = { id: string; jogoId: string; autorId?: string; autorNome: string; nota: number; comentario: string; em: string };
 
 export type Evento = {
   id: string;

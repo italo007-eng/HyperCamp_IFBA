@@ -13,7 +13,7 @@ import {
   CATALOGO, NOME_CATEGORIA, PACOTES, POR_ID, RARIDADES, precoFinal, precoPacote,
   type Categoria, type ItemCatalogo, type Pacote, type Raridade,
 } from "@/lib/catalogo";
-import { useHyper } from "@/lib/store";
+import { useHyper, type Resultado } from "@/lib/store";
 import type { VisualConfig } from "@/lib/visual";
 
 const SECOES: { id: string; nome: string; categorias: Categoria[] }[] = [
@@ -240,8 +240,9 @@ function PreviaPacote({ pacote, avatar, visual, grande }: { pacote: Pacote; avat
 }
 
 function Detalhe({ sel, onFechar, onAbrir }: { sel: NonNullable<Selecao>; onFechar: () => void; onAbrir: (s: Selecao) => void }) {
-  const { perfil, inventario, comprar, equipar } = useHyper();
+  const { perfil, inventario, comprar, equipar, equiparVarios } = useHyper();
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
+  const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => e.key === "Escape" && onFechar();
@@ -252,7 +253,11 @@ function Detalhe({ sel, onFechar, onAbrir }: { sel: NonNullable<Selecao>; onFech
   if (!perfil?.avatar) return null;
   const avatar = perfil.avatar, visual = perfil.visual;
 
-  function resultado(r: { ok: true; mensagem?: string } | { ok: false; erro: string }) {
+  async function resultado(acao: Promise<Resultado>) {
+    if (ocupado) return;
+    setOcupado(true);
+    const r = await acao;
+    setOcupado(false);
     setMsg(r.ok ? { tipo: "ok", texto: r.mensagem ?? "" } : { tipo: "erro", texto: r.erro });
   }
 
@@ -348,7 +353,7 @@ function Detalhe({ sel, onFechar, onAbrir }: { sel: NonNullable<Selecao>; onFech
         <div className="mt-4 flex items-center gap-3">
           {completo ? (
             <button
-              onClick={() => { p.itens.forEach((id) => equipar(id)); setMsg({ tipo: "ok", texto: "Pacote equipado!" }); }}
+              onClick={() => resultado(equiparVarios(p.itens))}
               className="btn-pixel btn-primario flex h-12 flex-1 items-center justify-center gap-2 rounded-xl font-semibold"
             >
               <Sparkles className="size-4" /> Equipar tudo

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Code2, ExternalLink, Play, Plus, Star } from "lucide-react";
 import { Aviso, TelaInterna, tempoRelativo } from "@/components/shell";
-import { useHyper } from "@/lib/store";
+import { useHyper, type Resultado } from "@/lib/store";
 
 export default function JogosAluPage() {
   const { jogos, feedbacks, perfil, enviarFeedback, enviarJogo } = useHyper();
@@ -11,7 +11,8 @@ export default function JogosAluPage() {
   const [enviando, setEnviando] = useState(false);
   const [msg, setMsg] = useState<{ tipo: "ok" | "erro"; texto: string } | null>(null);
 
-  const lista = jogos.filter((j) => j.aprovado || j.autor === perfil?.nome);
+  const lista = jogos.filter((j) => j.aprovado || (j.autorId ? j.autorId === perfil?.id : j.autor === perfil?.nome));
+  const mostrar = (r: Resultado) => setMsg(r.ok ? { tipo: "ok", texto: r.mensagem ?? "" } : { tipo: "erro", texto: r.erro });
 
   return (
     <TelaInterna
@@ -24,7 +25,7 @@ export default function JogosAluPage() {
       }
     >
       {msg && <div className="mb-3"><Aviso tipo={msg.tipo}>{msg.texto}</Aviso></div>}
-      {enviando && <FormJogo onEnviar={(d) => { const r = enviarJogo(d); setMsg(r.ok ? { tipo: "ok", texto: r.mensagem ?? "" } : { tipo: "erro", texto: r.erro }); if (r.ok) setEnviando(false); }} />}
+      {enviando && <FormJogo onEnviar={async (d) => { const r = await enviarJogo(d); mostrar(r); if (r.ok) setEnviando(false); }} />}
 
       <ul className="space-y-3">
         {lista.map((j) => {
@@ -63,7 +64,9 @@ export default function JogosAluPage() {
                     )}
                   </div>
 
-                  <FormFeedback onEnviar={(nota, c) => { const r = enviarFeedback(j.id, nota, c); setMsg(r.ok ? { tipo: "ok", texto: r.mensagem ?? "" } : { tipo: "erro", texto: r.erro }); return r.ok; }} />
+                  {j.autorId !== perfil?.id && (
+                    <FormFeedback onEnviar={async (nota, c) => { const r = await enviarFeedback(j.id, nota, c); mostrar(r); return r.ok; }} />
+                  )}
 
                   <ul className="space-y-2">
                     {fbs.map((f) => (
@@ -87,11 +90,21 @@ export default function JogosAluPage() {
   );
 }
 
-function FormFeedback({ onEnviar }: { onEnviar: (nota: number, comentario: string) => boolean }) {
+function FormFeedback({ onEnviar }: { onEnviar: (nota: number, comentario: string) => Promise<boolean> }) {
   const [nota, setNota] = useState(0);
   const [c, setC] = useState("");
+  const [salvando, setSalvando] = useState(false);
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (onEnviar(nota, c)) { setNota(0); setC(""); } }} className="space-y-2 rounded-lg border-2 border-line p-2.5">
+    <form
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (salvando) return;
+        setSalvando(true);
+        if (await onEnviar(nota, c)) { setNota(0); setC(""); }
+        setSalvando(false);
+      }}
+      className="space-y-2 rounded-lg border-2 border-line p-2.5"
+    >
       <p className="text-xs font-semibold text-muted">Seu feedback (+5 pontos)</p>
       <div className="flex gap-1" role="radiogroup" aria-label="Nota">
         {[1, 2, 3, 4, 5].map((n) => (
@@ -101,7 +114,7 @@ function FormFeedback({ onEnviar }: { onEnviar: (nota: number, comentario: strin
         ))}
       </div>
       <textarea value={c} onChange={(e) => setC(e.target.value)} maxLength={400} rows={2} placeholder="O que achou? O que pode melhorar?" className="campo resize-none text-sm" />
-      <button className="btn-pixel btn-primario h-9 w-full rounded-lg text-sm font-semibold">Enviar feedback</button>
+      <button disabled={salvando} className="btn-pixel btn-primario h-9 w-full rounded-lg text-sm font-semibold disabled:opacity-60">Enviar feedback</button>
     </form>
   );
 }

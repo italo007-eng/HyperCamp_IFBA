@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { AvatarPixel } from "@/components/avatar-pixel";
 import { AVATAR_PADRAO, CORES_CABELO, CORES_CALCA, CORES_ROUPA, PELES } from "@/lib/avatar";
 import { useHyper, emailInstitucionalValido } from "@/lib/store";
-import { criarClienteNavegador, supabaseConfigurado } from "@/lib/supabase/client";
+import { criarClienteNavegador, googleHabilitado, supabaseConfigurado } from "@/lib/supabase/client";
 
 const ERROS: Record<string, string> = {
   dominio: "Só contas @ifba.edu.br podem entrar. Use seu e-mail institucional.",
@@ -24,18 +24,15 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [erro, setErro] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
+  // null = ainda perguntando ao Supabase se o login Google está ligado
+  const [google, setGoogle] = useState<boolean | null>(null);
 
   useEffect(() => {
-    const p = new URLSearchParams(window.location.search);
-    const e = p.get("erro");
+    const e = new URLSearchParams(window.location.search).get("erro");
     // eslint-disable-next-line react-hooks/set-state-in-effect
     if (e && ERROS[e]) setErro(ERROS[e]);
-    if (p.get("ok") && supabaseConfigurado) {
-      criarClienteNavegador()?.auth.getUser().then(({ data }) => {
-        if (data.user?.email) entrarDemo(data.user.email);
-      });
-    }
-  }, [entrarDemo]);
+    if (supabaseConfigurado) googleHabilitado().then(setGoogle);
+  }, []);
 
   useEffect(() => {
     if (pronto && perfil) router.replace(perfil.avatar ? "/" : "/avatar");
@@ -102,14 +99,21 @@ export default function LoginPage() {
         )}
 
         {supabaseConfigurado ? (
-          <button
-            onClick={entrarGoogle}
-            disabled={carregando}
-            className="btn-pixel btn-primario flex h-13 w-full items-center justify-center gap-3 rounded-xl text-[15px] font-semibold disabled:opacity-60"
-          >
-            <GoogleG />
-            {carregando ? "Abrindo o Google…" : "Entrar com e-mail institucional"}
-          </button>
+          <>
+            <button
+              onClick={entrarGoogle}
+              disabled={carregando || !google}
+              className="btn-pixel btn-primario flex h-13 w-full items-center justify-center gap-3 rounded-xl text-[15px] font-semibold disabled:opacity-60"
+            >
+              <GoogleG />
+              {carregando ? "Abrindo o Google…" : "Entrar com e-mail institucional"}
+            </button>
+            {google === false && (
+              <p className="text-center text-xs leading-relaxed text-faint">
+                O login com Google ainda está sendo configurado. Tente de novo mais tarde.
+              </p>
+            )}
+          </>
         ) : (
           <form onSubmit={entrarDemonstracao} className="space-y-3" noValidate>
             <label className="block text-sm font-medium" htmlFor="email">

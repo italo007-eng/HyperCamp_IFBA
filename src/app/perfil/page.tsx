@@ -9,7 +9,6 @@ import { Cena } from "@/components/cena";
 import { Aviso, TelaInterna } from "@/components/shell";
 import { CATALOGO, POR_ID } from "@/lib/catalogo";
 import { useHyper } from "@/lib/store";
-import { criarClienteNavegador } from "@/lib/supabase/client";
 
 const TOTAL_COLECAO = CATALOGO.filter((i) => i.preco > 0).length;
 
@@ -21,8 +20,7 @@ export default function PerfilPage() {
   if (!perfil?.avatar) return null;
 
   async function deslogar() {
-    await criarClienteNavegador()?.auth.signOut();
-    sair();
+    await sair();
     router.replace("/login");
   }
 
@@ -44,7 +42,7 @@ export default function PerfilPage() {
       </div>
 
       <form
-        onSubmit={(e) => { e.preventDefault(); const r = atualizarPerfil(dados); setMsg(r.ok ? { tipo: "ok", texto: r.mensagem ?? "" } : { tipo: "erro", texto: r.erro }); }}
+        onSubmit={async (e) => { e.preventDefault(); const r = await atualizarPerfil(dados); setMsg(r.ok ? { tipo: "ok", texto: r.mensagem ?? "" } : { tipo: "erro", texto: r.erro }); }}
         className="mt-6 space-y-3"
       >
         <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-faint">Dados</h2>

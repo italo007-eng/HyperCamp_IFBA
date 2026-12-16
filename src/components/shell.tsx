@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { ONLINE_BASE } from "@/lib/demo-data";
 import { useHyper } from "@/lib/store";
 
 /** Só mostra o conteúdo para quem entrou e já criou o avatar. */
@@ -53,14 +52,9 @@ export function TelaInterna({
   );
 }
 
-/** Estudantes online. No modo demo é simulado; com Supabase usa Realtime Presence. */
+/** Estudantes com o app aberto. No modo demo é simulado; com Supabase vem do Realtime Presence. */
 export function useOnline() {
-  const [n, setN] = useState(ONLINE_BASE);
-  useEffect(() => {
-    const t = setInterval(() => setN((v) => Math.max(12, v + Math.round(Math.random() * 4 - 2))), 6000);
-    return () => clearInterval(t);
-  }, []);
-  return n;
+  return useHyper().online ?? 1;
 }
 
 export function tempoRelativo(iso: string) {

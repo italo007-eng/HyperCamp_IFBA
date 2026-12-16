@@ -46,10 +46,10 @@ function Calendario() {
 
   const doDia = eventos.filter((e) => e.data === selecionado).sort((a, b) => (a.hora ?? "").localeCompare(b.hora ?? ""));
 
-  function salvar(e: React.FormEvent) {
+  async function salvar(e: React.FormEvent) {
     e.preventDefault();
     if (!form) return;
-    const r = criarEvento({ titulo: form.titulo, descricao: form.descricao, data: selecionado, hora: form.hora || undefined });
+    const r = await criarEvento({ titulo: form.titulo, descricao: form.descricao, data: selecionado, hora: form.hora || undefined });
     if (r.ok) { setForm(null); setErro(null); } else setErro(r.erro);
   }
 

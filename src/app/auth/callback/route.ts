@@ -24,5 +24,6 @@ export async function GET(request: NextRequest) {
     return NextResponse.redirect(`${origin}/login?erro=dominio`);
   }
 
-  return NextResponse.redirect(`${origin}/login?ok=1`);
+  // A sessão já está nos cookies: a tela de login percebe e leva para o início (ou para criar o avatar).
+  return NextResponse.redirect(`${origin}/login`);
 }

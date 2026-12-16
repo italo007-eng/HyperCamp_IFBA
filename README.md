@@ -42,6 +42,7 @@ No modo demonstração a conta entra como admin, para mostrar também o painel d
 | `/estilo` | Meu estilo: tema (paleta), fundo, botões, ícones, fonte e efeitos |
 | `/pontos` | Saldo, como ganhar e histórico |
 | `/perfil` | Dados, coleção e sair |
+| `/admin` | Publicar notícias, criar desafios e aprovar jogos |
 
 ## Personalização
 
@@ -51,7 +52,6 @@ mais 6 pacotes com desconto. A arte é gerada por código, sem imagens:
 - `src/lib/avatar.ts`: avatar 32×44 em camadas, com sombreado e contorno automáticos.
 - `src/lib/cenas.ts`: 10 fundos em pixel art (campus, biblioteca, laboratório, caatinga, São João…).
 - `src/lib/visual.ts`: 11 temas de cores, aplicados como variáveis CSS.
-| `/admin` | Publicar notícias, criar desafios e aprovar jogos |
 
 ## Segurança
 
@@ -76,12 +76,16 @@ mais 6 pacotes com desconto. A arte é gerada por código, sem imagens:
    `https://SEU-PROJETO.supabase.co/auth/v1/callback`.
 4. Em **Authentication > URL Configuration**, coloque a URL do site (ex.: `https://hypercamp.vercel.app`)
    e adicione `http://localhost:3000/**` nas Redirect URLs.
-5. Copie `.env.example` para `.env.local` e preencha a URL e a chave `anon`.
+5. Copie `.env.example` para `.env.local` e preencha a URL e a chave `anon`. O login de verdade só liga
+   com `NEXT_PUBLIC_LOGIN_SUPABASE=ativo`; sem essa variável o app continua em modo demonstração, mesmo
+   com a URL e a chave presentes (a integração Supabase + Vercel cria essas duas sozinha).
 6. Depois de entrar uma vez, torne sua conta admin no SQL Editor:
    `update perfis set papel = 'admin' where email = 'seu.email@ifba.edu.br';`
 
 ## Publicar na Vercel
 
 1. Importe o repositório do GitHub em https://vercel.com/new.
-2. Em **Environment Variables**, adicione `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`.
+2. Em **Environment Variables**, adicione `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+   (ou conecte a integração do Supabase, que faz isso sozinha). Quando o login Google estiver configurado,
+   adicione também `NEXT_PUBLIC_LOGIN_SUPABASE=ativo`.
 3. Deploy. Depois, coloque a URL da Vercel no Supabase (passo 4 acima).

@@ -3,10 +3,17 @@ import { createBrowserClient } from "@supabase/ssr";
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const chave = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-/** true quando as variáveis do Supabase existem; sem elas o app roda em modo demonstração. */
-export const supabaseConfigurado = Boolean(url && chave);
+/**
+ * Chave para ligar o login de verdade. A integração Supabase + Vercel cria as variáveis acima sozinha,
+ * mas o login Google só funciona depois de configurado no Supabase e com as telas ligadas ao banco.
+ * Enquanto NEXT_PUBLIC_LOGIN_SUPABASE não for "ativo", o app continua em modo demonstração.
+ */
+export const loginSupabaseAtivo = process.env.NEXT_PUBLIC_LOGIN_SUPABASE === "ativo";
+
+/** true quando o Supabase está pronto para uso; caso contrário o app roda em modo demonstração. */
+export const supabaseConfigurado = Boolean(url && chave && loginSupabaseAtivo);
 
 export function criarClienteNavegador() {
-  if (!url || !chave) return null;
+  if (!supabaseConfigurado || !url || !chave) return null;
   return createBrowserClient(url, chave);
 }
